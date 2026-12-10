@@ -94,13 +94,13 @@
     regexp: ^mysqlPass
     line: 'mysqlPass = "{{mysql_forgottenserver_pass}}"'
 
-# Players reach the game only through OTShield or the web client tunnel, both of
-# which route the 127.0.0.1 world address through the proxy (direct 7172 is firewalled)
+# With the otshield tag, players reach the game only through the proxy, which
+# routes the 127.0.0.1 world address (see tasks/otshield.yml)
 - name: Put server's IP address in config.lua
   lineinfile:
     dest: /home/otsmanager/forgottenserver/config.lua
     regexp: "^ip ="
-    line: 'ip = "127.0.0.1"'
+    line: "ip = \"{{ '127.0.0.1' if 'otshield' in ansible_run_tags else ansible_default_ipv4.address }}\""
 
 - name: Create build directory
   file:

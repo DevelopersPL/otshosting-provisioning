@@ -1,0 +1,21 @@
+---
+# Players connect through an OTShield-style proxy that sends PROXY protocol v2
+# from localhost; TFS then hands out 127.0.0.1 as the world address, which the
+# proxy routes back to this server. Direct game ports are expected to be firewalled.
+- name: Advertise 127.0.0.1 as the world address in config.lua
+  lineinfile:
+    dest: /home/otsmanager/forgottenserver/config.lua
+    regexp: "^ip ="
+    line: 'ip = "127.0.0.1"'
+  notify: restart tfs
+
+- name: Create /etc/nginx/default.d
+  file:
+    dest: /etc/nginx/default.d
+    state: directory
+
+- name: Publish the TFS HTTP login service through nginx
+  template:
+    src: templates/nginx-tfs-login.conf
+    dest: /etc/nginx/default.d/tfs-login.conf
+  notify: restart nginx
