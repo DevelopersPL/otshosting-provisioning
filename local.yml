@@ -1,5 +1,10 @@
 ---
 - hosts: all
+  vars:
+    # origin of the hosted browser client allowed to call login.php
+    webclient_origin: https://client.ots.ovh
+    # TFS httpPort (config.lua.dist default)
+    tfs_http_port: 8080
   handlers:
     - name: reload systemd
       command: /bin/systemctl daemon-reload
