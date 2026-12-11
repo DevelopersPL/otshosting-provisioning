@@ -18,6 +18,8 @@
       - libluajit-5.1-dev
       - libpugixml-dev
       - libfmt-dev
+      - libssl-dev
+      - zlib1g-dev
 
 - name: Install systemd service for TFS
   template:
@@ -70,6 +72,7 @@
     dest: /home/otsmanager/forgottenserver/config.lua
     src: /home/otsmanager/forgottenserver/config.lua.dist
     remote_src: yes
+    force: no
     owner: otsmanager
     group: otsmanager
 
@@ -91,11 +94,13 @@
     regexp: ^mysqlPass
     line: 'mysqlPass = "{{mysql_forgottenserver_pass}}"'
 
+# With the otshield tag, players reach the game only through the proxy, which
+# routes the 127.0.0.1 world address (see tasks/otshield.yml)
 - name: Put server's IP address in config.lua
   lineinfile:
     dest: /home/otsmanager/forgottenserver/config.lua
     regexp: "^ip ="
-    line: 'ip = "{{ansible_default_ipv4.address}}"'
+    line: "ip = \"{{ '127.0.0.1' if 'otshield' in ansible_run_tags else ansible_default_ipv4.address }}\""
 
 - name: Create build directory
   file:
@@ -122,3 +127,11 @@
   tags: compile
   become: true
   become_user: otsmanager
+
+- name: Enable and start TFS
+  systemd:
+    name: tfs.service
+    enabled: yes
+    state: started
+    daemon_reload: yes
+  tags: compile

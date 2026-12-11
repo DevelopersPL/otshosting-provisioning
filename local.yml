@@ -34,6 +34,11 @@
         name: mysql
         state: restarted
 
+    - name: restart tfs
+      service:
+        name: tfs
+        state: restarted
+
   tasks:
     - name: Fail if not running on Ubuntu
       fail:
@@ -102,6 +107,19 @@
       tags:
         - default
         - tfs
+
+    # Opt-in: TFS reachable only through an OTShield-style proxy, plus the TFS
+    # HTTP login service published for browser clients
+    - import_tasks: tasks/otshield.yml
+      vars:
+        # TFS httpPort (config.lua.dist default)
+        tfs_http_port: 8080
+        # public path of the TFS login service (TFS ignores the path)
+        tfs_login_path: /tfs-login
+        # origin of the hosted browser client allowed to call it
+        webclient_origin: https://client.ots.ovh
+      tags:
+        - otshield
 
     - import_tasks: tasks/tfs-old.yml
       tags:
