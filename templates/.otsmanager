@@ -8,7 +8,13 @@ alias disable='sudo systemctl disable'
 alias log='journalctl -u'
 alias follow='journalctl -f -u'
 alias updatetfs='cd /home/otsmanager/forgottenserver && git pull && rm -rf build && mkdir -p build && cd build && cmake .. && make && cd'
-alias duedate=`echo date -d $(curl -m 1 -s https://otshosting.pl/api/otshosting/expires)`
+# otd keeps the expiration date cached, so this never waits for the network
+function duedate()
+{
+    local due
+    due=$(otd info expires) || return 1
+    if [ -n "$due" ]; then date -d "$due"; else echo "No due date."; fi
+}
 function GetLocalIP()
 {
    ip -4 -o addr show eth0 | egrep -o '([[:digit:]]{1,3}\.){3}[[:digit:]]{1,3}' | head -n 1
@@ -64,7 +70,8 @@ function transfer() {
 }
 alias transfer=transfer
 
-expires=$(curl -m 1 -s https://otshosting.pl/api/otshosting/expires)
+# empty if otd is not running, too old, or does not know the date yet
+expires=$(otd info expires 2>/dev/null)
 
 echo "===================   MySQL   ==================="
 echo "    phpMyAdmin: https://$(GetLocalIP)/pma3380"
@@ -92,8 +99,8 @@ echo -e '             Show server IP:  \E[32;40mserverip'"\033[1m\033[0m"
 echo -e '               Share a file:  \E[32;40mtransfer path/to/file'"\033[1m\033[0m"
 
 echo ""
-if [ "not found" != "$expires" ]; then
-    echo -e "\e[0;33mYour service expires on $(date -d $expires)\033[1m\033[0m"
+if [ -n "$expires" ]; then
+    echo -e "\e[0;33mYour service expires on $(date -d "$expires")\033[1m\033[0m"
 fi
 echo -n "Current TFS status: "
 status tfs
